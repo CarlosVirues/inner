@@ -1,4 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend';
+import { RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
 import { chat } from './functions/chat/resource';
@@ -7,3 +9,14 @@ const backend = defineBackend({ auth, data, chat });
 
 // Every chat call spends Anthropic credits, so accounts are created by an admin in Cognito, not by self sign-up.
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = { allowAdminCreateUserOnly: true };
+
+// Per-user daily message counter (see functions/chat/quota.ts); same stack as the function to avoid cross-stack cycles.
+const chatLambda = backend.chat.resources.lambda;
+const usageTable = new Table(Stack.of(chatLambda), 'DailyUsage', {
+  partitionKey: { name: 'pk', type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  timeToLiveAttribute: 'expiresAt',
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+usageTable.grantReadWriteData(chatLambda);
+backend.chat.addEnvironment('USAGE_TABLE', usageTable.tableName);

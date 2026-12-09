@@ -1,21 +1,17 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import type { AppSyncIdentityCognito } from 'aws-lambda';
 import type { Schema } from '../../data/resource';
 import { env } from '$amplify/env/chat';
+import { chat, validateMessage } from './chat';
+import { consumeDailyQuota } from './quota';
 
-const MAX_MESSAGE_CHARS = 4000;
+const ddb = new DynamoDBClient();
 
 export const handler: Schema['chat']['functionHandler'] = async (event) => {
-  const message = event.arguments.message.trim();
-  if (!message) throw new Error('Message is empty.');
-  if (message.length > MAX_MESSAGE_CHARS) throw new Error(`Message is longer than ${MAX_MESSAGE_CHARS} characters.`);
-
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  const response = await client.messages.create({
-    model: 'claude-sonnet-5-5',
-    max_tokens: 2000,
-    messages: [{ role: 'user', content: message }],
-  });
-
-  if (response.stop_reason === 'refusal') return 'Claude declined to answer that message.';
-  return response.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+  const userId = (event.identity as AppSyncIdentityCognito | null)?.sub;
+  if (!userId) throw new Error('Not signed in.');
+  validateMessage(event.arguments.message); // invalid input must not spend the daily quota
+  await consumeDailyQuota(ddb, process.env.USAGE_TABLE!, userId);
+  return chat(new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), event.arguments.message, event.arguments.history);
 };
