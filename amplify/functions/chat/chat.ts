@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import type { PastContext } from './past';
 
 export const MODEL = 'claude-sonnet-5-5';
 export const MAX_MESSAGE_CHARS = 4000;
@@ -68,8 +69,36 @@ export function validateMessage(message: string): string {
   return text;
 }
 
-export async function chat(client: MessagesClient, message: string, rawHistory: unknown) {
+function pastSystem(past: PastContext): string {
+  const memories = past.memories.map((m) => `- ${m.text} (they said: "${m.quote}", ${m.createdAt.slice(0, 10)})`).join('\n');
+  const messages = past.messages.map((m) => `[${m.createdAt.slice(0, 10)}] ${m.content}`).join('\n');
+  return `You are the user as they were at the end of ${past.date}. Speak in the first person, as them, in their language.
+Use ONLY the memories and messages below: they are everything they had said by then. If asked about anything not in them, say you don't know it yet or it hasn't happened. Never mention or guess anything after ${past.date}.
+
+Memories up to ${past.date}:
+${memories || '(none)'}
+
+Their own messages up to ${past.date}:
+${messages || '(none)'}`;
+}
+
+// Talking to a past date: one reply from the past self, no history from today and no new memories.
+async function chatWithPast(client: MessagesClient, text: string, past: PastContext) {
+  if (!past.memories.length && !past.messages.length) {
+    return { reply: `There is nothing from you up to ${past.date} yet, so I can't speak as you on that day.`, memories: [] };
+  }
+  const response = await client.messages.create({
+    model: MODEL,
+    max_tokens: 4000,
+    system: pastSystem(past),
+    messages: [{ role: 'user', content: text }],
+  });
+  return { reply: response.stop_reason === 'refusal' ? 'Claude declined to answer that message.' : textOf(response), memories: [] };
+}
+
+export async function chat(client: MessagesClient, message: string, rawHistory: unknown, past?: PastContext) {
   const text = validateMessage(message);
+  if (past) return chatWithPast(client, text, past);
   const history = parseHistory(rawHistory);
 
   // Reply and memory extraction are independent, so they run in parallel.

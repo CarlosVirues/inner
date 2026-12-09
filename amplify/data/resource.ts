@@ -41,7 +41,7 @@ const schema = a.schema({
 
   chat: a
     .mutation()
-    .arguments({ message: a.string().required(), history: a.json() })
+    .arguments({ message: a.string().required(), history: a.json(), asOf: a.string(), timeZone: a.string() })
     .returns(a.ref('ChatReply'))
     .handler(a.handler.function(chat))
     .authorization((allow) => [allow.authenticated()]),

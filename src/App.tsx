@@ -19,6 +19,10 @@ async function listAll<T>(page: (nextToken?: string | null) => Promise<{ data: T
   return all
 }
 
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const todayLocal = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in the user's time zone
+const formatDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'long' })
+
 const byDate = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt)
 
 function errorText(errors?: { message: string }[] | null) {
@@ -75,6 +79,10 @@ function Inner({ signOut }: { signOut?: () => void }) {
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [asOf, setAsOf] = useState(todayLocal)
+  // Talking to a past date is a side conversation: it is never saved, so the past stays as it was.
+  const [pastTurns, setPastTurns] = useState<{ role: 'user' | 'assistant'; content: string }[]>([])
+  const isPast = asOf < todayLocal()
 
   async function loadMemories() {
     const data = await listAll((nextToken) => client.models.Memory.list({ nextToken }))
@@ -101,6 +109,14 @@ function Inner({ signOut }: { signOut?: () => void }) {
     setBusy(true)
     setError('')
     try {
+      if (isPast) {
+        setPastTurns((list) => [...list, { role: 'user', content: text }])
+        setDraft('')
+        const { data, errors } = await client.mutations.chat({ message: text, asOf, timeZone })
+        if (!data) throw new Error(errorText(errors) || 'No reply.')
+        setPastTurns((list) => [...list, { role: 'assistant', content: data.reply }])
+        return
+      }
       let id = conversationId
       if (!id) {
         const created = await client.models.Conversation.create({ title: text.slice(0, 60) })
@@ -114,7 +130,7 @@ function Inner({ signOut }: { signOut?: () => void }) {
       setMessages((list) => [...list, userMessage.data!])
       setDraft('')
 
-      const { data, errors } = await client.mutations.chat({ message: text, history: JSON.stringify(history) })
+      const { data, errors } = await client.mutations.chat({ message: text, history: JSON.stringify(history), asOf, timeZone })
       if (!data) throw new Error(errorText(errors) || 'No reply.')
       const reply = await client.models.Message.create({ conversationId: id, role: 'assistant', content: data.reply })
       if (reply.data) setMessages((list) => [...list, reply.data!])
@@ -134,14 +150,32 @@ function Inner({ signOut }: { signOut?: () => void }) {
         <button type="button" onClick={signOut}>Sign out</button>
       </header>
       <section className="conversation" aria-label="Conversation">
+        <div className="as-of">
+          <label htmlFor="as-of">Talk to you as of</label>
+          <input
+            id="as-of"
+            type="date"
+            value={asOf}
+            max={todayLocal()}
+            onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
+          />
+          {isPast && <button type="button" onClick={() => { setAsOf(todayLocal()); setPastTurns([]) }}>Back to today</button>}
+        </div>
+        {isPast && (
+          <p className="past-notice" role="status">
+            Talking to you as of {formatDay(asOf)}. Your past self knows only what you had said by the end of that day. This exchange is not saved and adds no memories.
+          </p>
+        )}
         <ol>
-          {messages.map((m) => (
-            <li key={m.id} id={`message-${m.id}`} className={`message ${m.role}`}>{m.content}</li>
-          ))}
+          {isPast
+            ? pastTurns.map((m, i) => <li key={i} className={`message ${m.role}`}>{m.content}</li>)
+            : messages.map((m) => (
+                <li key={m.id} id={`message-${m.id}`} className={`message ${m.role}`}>{m.content}</li>
+              ))}
         </ol>
         <form onSubmit={send}>
           <label className="visually-hidden" htmlFor="message">Message</label>
-          <textarea id="message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} placeholder="Talk to yourself." required />
+          <textarea id="message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} placeholder={isPast ? `Ask yourself on ${formatDay(asOf)}…` : 'Talk to yourself.'} required />
           <button type="submit" disabled={busy}>{busy ? 'Waiting…' : 'Send'}</button>
         </form>
         {error && <p role="alert" className="error">{error}</p>}

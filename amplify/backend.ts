@@ -10,7 +10,7 @@ const backend = defineBackend({ auth, data, chat });
 // Every chat call spends Anthropic credits, so accounts are created by an admin in Cognito, not by self sign-up.
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = { allowAdminCreateUserOnly: true };
 
-// Per-user daily message counter (see functions/chat/quota.ts); same stack as the function to avoid cross-stack cycles.
+// Per-user daily message counter (see functions/chat/quota.ts); same stack as the function (the data stack) to avoid cross-stack cycles.
 const chatLambda = backend.chat.resources.lambda;
 const usageTable = new Table(Stack.of(chatLambda), 'DailyUsage', {
   partitionKey: { name: 'pk', type: AttributeType.STRING },
@@ -20,3 +20,5 @@ const usageTable = new Table(Stack.of(chatLambda), 'DailyUsage', {
 });
 usageTable.grantReadWriteData(chatLambda);
 backend.chat.addEnvironment('USAGE_TABLE', usageTable.tableName);
+// The function reads the user's past through AppSync with the user's own token (see functions/chat/past.ts).
+backend.chat.addEnvironment('GRAPHQL_URL', backend.data.graphqlUrl);
