@@ -1,0 +1,39 @@
+:root {
+  font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  color-scheme: light dark;
+  color: #1d1b18;
+  background: #f6f2ea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #ece6da;
+    background: #15130f;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  min-height: 100svh;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 2rem;
+}
+
+h1 {
+  font-size: clamp(3rem, 12vw, 6rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+p {
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  font-style: italic;
+  opacity: 0.75;
+  margin: 0.5rem 0 0;
+}

@@ -1,0 +1,26 @@
+$ npm run lint
+
+> inner@0.0.0 lint
+> oxlint
+
+exit=0
+
+$ npm run build
+
+> inner@0.0.0 build
+> tsc -b && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 16 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.54 kB │ gzip:  0.33 kB
+dist/assets/index-Dy4COKRv.css    0.56 kB │ gzip:  0.34 kB
+dist/assets/index-DLfWVs4z.js   219.09 kB │ gzip: 68.50 kB
+
+✓ built in 414ms
+exit=0
+
+$ npx tsc --noEmit -p amplify
+exit=0

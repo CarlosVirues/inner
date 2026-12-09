@@ -1,0 +1,13 @@
+# Proof: AWS Amplify skill from the Agent Toolkit for AWS
+
+Requirement: install the AWS Amplify skill from the Agent Toolkit for AWS and use it to build the app.
+
+| File | What it shows |
+|---|---|
+| `01-install-aws-amplify-skill.log` | Installing the `aws-amplify` skill from `aws/agent-toolkit-for-aws` into our coding agent (Claude Code) with `npx skills add`, 2026-12-09 UTC. |
+| `02-scaffold-amplify-gen2.log` | Adding the Amplify Gen 2 backend with `npm create amplify@latest -y`, the step the skill prescribes in `references/gen2-scaffolding.md`. |
+| `03-build-and-lint.log` | Local lint, frontend build and backend type-check passing. |
+| `04-skill-installed.log` | `npx skills list` showing the skill installed in the project, plus the skill's header. |
+| `../../skills-lock.json` | The pinned skill: source repository, commit and content hash. |
+
+How the skill was used in week 0: it decided the project type (Gen 2, because the plan uses Amplify AI Kit), the default web stack (React + Vite), the scaffolding order (framework scaffolder, then `npm create amplify`), the `.gitignore` rules (`amplify_outputs.json`, `.amplify/`, `.env*`) and the `amplify.yml` used by Amplify Hosting (`references/gen2-hosting.md`).

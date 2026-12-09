@@ -1,0 +1,34 @@
+$ npm create amplify@latest -y   # step from aws-amplify skill, references/gen2-scaffolding.md
+Wed Dec  9 02:47:53 UTC 2026
+
+> inner@0.0.0 npx
+> "create-amplify"
+
+
+9:48:13 PM Installing devDependencies:
+9:48:13 PM  - @aws-amplify/backend
+9:48:13 PM  - @aws-amplify/backend-cli
+9:48:13 PM  - aws-cdk-lib@2.268.0
+9:48:13 PM  - constructs@^10.0.0
+9:48:13 PM  - typescript@^5.0.0
+9:48:13 PM  - tsx
+9:48:13 PM  - esbuild
+
+9:48:13 PM Installing dependencies:
+9:48:13 PM  - aws-amplify
+
+9:48:13 PM Installing devDependencies
+✔ DevDependencies installed
+9:49:40 PM Installing dependencies
+✔ Dependencies installed
+9:50:05 PM Creating template files
+✔ Template files created
+9:50:05 PM Successfully created a new project!
+
+9:50:05 PM Welcome to AWS Amplify!
+9:50:05 PM  - Get started by running npx ampx sandbox.
+9:50:05 PM  - Run npx ampx help for a list of available commands.
+
+9:50:05 PM Amplify collects anonymous telemetry data about general usage of the CLI. Participation is optional, and you may opt-out by using npx ampx configure telemetry disable. To learn more about telemetry, visit https://docs.amplify.aws/react/reference/telemetry
+
+exit=0
