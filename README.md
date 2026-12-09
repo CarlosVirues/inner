@@ -2,6 +2,8 @@
 
 **Talk to yourself.**
 
+Live: <https://main.d2e4tk00uywuzp.amplifyapp.com>
+
 Inner is a web app for having a conversation with yourself. It answers you with a reflection built from your own words:
 
 - Everything Inner knows about you **cites the conversation it came from**.

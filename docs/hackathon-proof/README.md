@@ -9,6 +9,7 @@ Requirement: install the AWS Amplify skill from the Agent Toolkit for AWS and us
 | `03-build-and-lint.log` | Local lint, frontend build and backend type-check passing. |
 | `05-clean-install-build.log` | Install, lint and build from a clean copy of the committed files, the way Amplify Hosting builds. |
 | `04-skill-installed.log` | `npx skills list` showing the skill installed in the project, plus the skill's header. |
+| `06-live-site.png` | The app live on Amplify Hosting at https://main.d2e4tk00uywuzp.amplifyapp.com (2026-12-09). |
 | `../../skills-lock.json` | The pinned skill: source repository, commit and content hash. |
 
 How the skill was used in week 0: it decided the project type (Gen 2, because the plan uses Amplify AI Kit), the default web stack (React + Vite), the scaffolding order (framework scaffolder, then `npm create amplify`), the `.gitignore` rules (`amplify_outputs.json`, `.amplify/`, `.env*`) and the `amplify.yml` used by Amplify Hosting (`references/gen2-hosting.md`).
