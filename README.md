@@ -10,7 +10,7 @@ Inner is a web app for having a conversation with yourself. It answers you with 
 - You can **correct or delete** anything it knows, and the reflection follows.
 - You can **talk to your past self** from a specific date ("What did I want in October?").
 
-> Status: week 1 start. Email sign-in works, and a signed-in user can send one message and get Claude's reply (a test textarea on the home page). Conversations, memory and the reflection arrive in the next weeks.
+> Status: week 1 start. Email sign-in works (accounts are created by an admin; self sign-up is off because each message spends API credits), and a signed-in user can send one message and get Claude's reply (a test textarea on the home page). Conversations, memory and the reflection arrive in the next weeks.
 
 ## Built for the AWS "Amplify Your Ideas" hackathon
 

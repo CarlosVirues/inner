@@ -35,7 +35,7 @@ export default function App() {
     <main>
       <h1>Inner</h1>
       <p>Talk to yourself.</p>
-      <Authenticator>
+      <Authenticator hideSignUp>
         {({ signOut }) => (
           <>
             <ChatTest />

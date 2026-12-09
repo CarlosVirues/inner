@@ -48,9 +48,10 @@ Amplify stores the value in AWS Systems Manager Parameter Store as an encrypted 
 
 ## 6. Check sign-in and Claude
 
-1. Open the live URL → **Create Account** with an email you can read → enter the code from the email.
-2. Write a message in the textarea → **Send**. Claude's reply appears below it within a few seconds.
-3. If you see an error, open **Monitoring → Logs** (or CloudWatch → log group `/aws/lambda/…chat…`) for the function's error.
+1. Sign-up is closed (each message spends Anthropic credits), so create the user yourself: Amplify app → **main → Authentication** (or Amazon Cognito → User pools → the `amplify` pool) → **Users → Create user** → email you can read, **Send an email invitation** → **Create user**.
+2. Open the live URL → **Sign in** with that email and the temporary password from the invitation → set a new password.
+3. Write a message in the textarea → **Send**. Claude's reply appears below it within a few seconds.
+4. If you see an error, open **Monitoring → Logs** (or CloudWatch → log group `/aws/lambda/…chat…`) for the function's error.
 
 ## After this
 
