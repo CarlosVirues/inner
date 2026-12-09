@@ -5,13 +5,14 @@ import { chat, parseHistory, validateMemories, type MessagesClient } from './cha
 import { consumeDailyQuota, DAILY_LIMIT } from './quota';
 
 // Fake Anthropic client: the call with output_config is the extraction, the other is the reply.
-function fakeClient(reply: string, extraction: string, extractionStop = 'end_turn') {
+function fakeClient(reply: string, extraction: string, extractionStop = 'end_turn', extractionFails = false) {
   const calls: any[] = [];
   const client = {
     messages: {
       create: async (params: any) => {
         calls.push(params);
         const isExtraction = Boolean(params.output_config);
+        if (isExtraction && extractionFails) throw new Error('529 overloaded');
         return {
           stop_reason: isExtraction ? extractionStop : 'end_turn',
           content: [{ type: 'text', text: isExtraction ? extraction : reply }],
@@ -49,6 +50,8 @@ test('a malformed or truncated extraction keeps the reply and drops memories', a
     const { client } = fakeClient('ok', extraction, stop);
     assert.deepEqual(await chat(client, message, null), { reply: 'ok', memories: [] });
   }
+  const { client } = fakeClient('still here', '', 'end_turn', true);
+  assert.deepEqual(await chat(client, message, null), { reply: 'still here', memories: [] });
 });
 
 test('rejects empty and oversized messages before calling Claude', async () => {

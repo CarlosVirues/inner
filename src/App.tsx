@@ -7,6 +7,18 @@ const client = generateClient<Schema>()
 type Message = Schema['Message']['type']
 type Memory = Schema['Memory']['type']
 
+// Amplify list calls are paginated; follow nextToken so nothing is silently left out.
+async function listAll<T>(page: (nextToken?: string | null) => Promise<{ data: T[]; nextToken?: string | null }>) {
+  const all: T[] = []
+  let token: string | null | undefined
+  do {
+    const result = await page(token)
+    all.push(...result.data)
+    token = result.nextToken
+  } while (token)
+  return all
+}
+
 const byDate = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt)
 
 function errorText(errors?: { message: string }[] | null) {
@@ -64,19 +76,18 @@ function Inner({ signOut }: { signOut?: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // shortcut: reads only the first page of each list; add pagination when a user passes ~100 items.
   async function loadMemories() {
-    const { data } = await client.models.Memory.list()
+    const data = await listAll((nextToken) => client.models.Memory.list({ nextToken }))
     setMemories([...data].sort(byDate).reverse())
   }
 
   useEffect(() => {
     ;(async () => {
-      const { data: conversations } = await client.models.Conversation.list()
+      const conversations = await listAll((nextToken) => client.models.Conversation.list({ nextToken }))
       const latest = [...conversations].sort(byDate).at(-1)
       if (latest) {
         setConversationId(latest.id)
-        const { data } = await client.models.Message.list({ filter: { conversationId: { eq: latest.id } } })
+        const data = await listAll((nextToken) => client.models.Message.list({ filter: { conversationId: { eq: latest.id } }, nextToken }))
         setMessages([...data].sort(byDate))
       }
       await loadMemories()

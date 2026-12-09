@@ -3,7 +3,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import type { AppSyncIdentityCognito } from 'aws-lambda';
 import type { Schema } from '../../data/resource';
 import { env } from '$amplify/env/chat';
-import { chat } from './chat';
+import { chat, validateMessage } from './chat';
 import { consumeDailyQuota } from './quota';
 
 const ddb = new DynamoDBClient();
@@ -11,6 +11,7 @@ const ddb = new DynamoDBClient();
 export const handler: Schema['chat']['functionHandler'] = async (event) => {
   const userId = (event.identity as AppSyncIdentityCognito | null)?.sub;
   if (!userId) throw new Error('Not signed in.');
+  validateMessage(event.arguments.message); // invalid input must not spend the daily quota
   await consumeDailyQuota(ddb, process.env.USAGE_TABLE!, userId);
   return chat(new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), event.arguments.message, event.arguments.history);
 };

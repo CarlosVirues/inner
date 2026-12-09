@@ -61,10 +61,15 @@ function textOf(response: Anthropic.Message): string {
   return response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
 }
 
-export async function chat(client: MessagesClient, message: string, rawHistory: unknown) {
+export function validateMessage(message: string): string {
   const text = message.trim();
   if (!text) throw new Error('Message is empty.');
   if (text.length > MAX_MESSAGE_CHARS) throw new Error(`Message is longer than ${MAX_MESSAGE_CHARS} characters.`);
+  return text;
+}
+
+export async function chat(client: MessagesClient, message: string, rawHistory: unknown) {
+  const text = validateMessage(message);
   const history = parseHistory(rawHistory);
 
   // Reply and memory extraction are independent, so they run in parallel.
@@ -81,12 +86,12 @@ export async function chat(client: MessagesClient, message: string, rawHistory: 
       system: EXTRACT,
       messages: [{ role: 'user', content: text }],
       output_config: { effort: 'low', format: { type: 'json_schema', schema: MEMORY_SCHEMA } },
-    }),
+    }).catch(() => null), // memories are optional: a failed extraction must not lose the reply
   ]);
 
   const reply = replyResponse.stop_reason === 'refusal' ? 'Claude declined to answer that message.' : textOf(replyResponse);
   let memories: MemoryDraft[] = [];
-  if (memoryResponse.stop_reason === 'end_turn') {
+  if (memoryResponse?.stop_reason === 'end_turn') {
     try {
       memories = validateMemories(JSON.parse(textOf(memoryResponse)), text);
     } catch {
