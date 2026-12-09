@@ -70,7 +70,7 @@ export function validateMessage(message: string): string {
 }
 
 function pastSystem(past: PastContext): string {
-  const memories = past.memories.map((m) => `- ${m.text} (they said: "${m.quote}", ${m.createdAt.slice(0, 10)})`).join('\n');
+  const memories = past.memories.map((m) => `- ${m.text ? `${m.text} ` : ''}(they said: "${m.quote}", ${m.createdAt.slice(0, 10)})`).join('\n');
   const messages = past.messages.map((m) => `[${m.createdAt.slice(0, 10)}] ${m.content}`).join('\n');
   return `You are the user as they were at the end of ${past.date}. Speak in the first person, as them, in their language.
 Use ONLY the memories and messages below: they are everything they had said by then. If asked about anything not in them, say you don't know it yet or it hasn't happened. Never mention or guess anything after ${past.date}.

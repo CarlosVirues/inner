@@ -157,9 +157,10 @@ function Inner({ signOut }: { signOut?: () => void }) {
             type="date"
             value={asOf}
             max={todayLocal()}
+            disabled={busy}
             onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
           />
-          {isPast && <button type="button" onClick={() => { setAsOf(todayLocal()); setPastTurns([]) }}>Back to today</button>}
+          {isPast && <button type="button" disabled={busy} onClick={() => { setAsOf(todayLocal()); setPastTurns([]) }}>Back to today</button>}
         </div>
         {isPast && (
           <p className="past-notice" role="status">

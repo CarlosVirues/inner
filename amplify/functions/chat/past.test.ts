@@ -36,6 +36,7 @@ test('nothing created after the chosen day reaches the prompt', async () => {
     [
       { text: 'You signed up for a marathon.', quote: 'I signed up', createdAt: '2026-03-02T15:00:00.000Z' },
       { text: 'AFTER-MEMORY', quote: 'later', createdAt: '2026-03-11T05:00:00.000Z' },
+      { text: 'EDITED-LATER: you ran it in 4 hours', quote: 'I hope to finish it', createdAt: '2026-03-03T15:00:00.000Z', updatedAt: '2026-06-01T10:00:00.000Z' },
     ],
     [
       { role: 'user', content: 'I signed up for the May marathon', createdAt: '2026-03-02T15:00:00.000Z' },
@@ -54,7 +55,8 @@ test('nothing created after the chosen day reaches the prompt', async () => {
   const prompt = JSON.stringify(calls);
   assert.ok(prompt.includes('I signed up for the May marathon'));
   assert.ok(prompt.includes('late at night in Quito, still the 10th'), 'end of day is in the user time zone');
-  for (const later of ['AFTER-MEMORY', 'AFTER-MESSAGE', 'TODAY-HISTORY', 'INNER-REPLY']) assert.ok(!prompt.includes(later), `${later} leaked`);
+  assert.ok(prompt.includes('I hope to finish it'), 'an edited memory keeps its original quote');
+  for (const later of ['EDITED-LATER', 'AFTER-MEMORY', 'AFTER-MESSAGE', 'TODAY-HISTORY', 'INNER-REPLY']) assert.ok(!prompt.includes(later), `${later} leaked`);
   assert.equal(result.reply, 'I was nervous about the race.');
 });
 
