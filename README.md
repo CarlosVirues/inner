@@ -10,7 +10,7 @@ Inner is a web app for having a conversation with yourself. It answers you with 
 - You can **correct or delete** anything it knows, and the reflection follows.
 - You can **talk to your past self** from a specific date ("What did I want in October?").
 
-> Status: week 0. This is the project skeleton (a landing screen and an empty Amplify Gen 2 backend). Sign-in, conversations and the reflection arrive in the next weeks.
+> Status: week 1 start. Email sign-in works, and a signed-in user can send one message and get Claude's reply (a test textarea on the home page). Conversations, memory and the reflection arrive in the next weeks.
 
 ## Built for the AWS "Amplify Your Ideas" hackathon
 
@@ -22,8 +22,13 @@ Inner is our entry to the AWS Builder Center hackathon **Amplify Your Ideas** (#
 ## Stack
 
 - React 19 + Vite + TypeScript (frontend, `src/`)
-- AWS Amplify Gen 2 (backend, `amplify/`): auth, data and AI Kit with Amazon Bedrock are planned next
+- AWS Amplify Gen 2 (backend, `amplify/`):
+  - Auth: Amazon Cognito email sign-in (`amplify/auth/`)
+  - Data: an AppSync query `chat(message)`, allowed only for signed-in users (`amplify/data/`)
+  - Function: a Lambda that calls the **Anthropic API directly** with the official `@anthropic-ai/sdk`, model `claude-sonnet-5-5` (`amplify/functions/chat/`). The API key is an Amplify secret named `ANTHROPIC_API_KEY`; it is never in the repository.
 - Amplify Hosting with `amplify.yml`
+
+We use Gen 2 rather than the newer Gen 3 tooling because Gen 3 deploys and stores secrets through the AWS CLI on the developer's machine, while Gen 2 deploys from git with secrets kept in the Amplify console, which is how this app is hosted.
 
 ## Run it locally
 
@@ -36,10 +41,12 @@ npm run lint
 npm run build    # outputs to dist/
 ```
 
-The week-0 frontend does not call the backend, so it runs without an AWS account. To deploy the backend to your own AWS sandbox you need AWS credentials:
+The frontend reads `amplify_outputs.json`, which Amplify generates when the backend deploys (it is not committed). To run against your own AWS sandbox you need AWS credentials and an Anthropic API key:
 
 ```bash
-npx ampx sandbox
+npx ampx sandbox secret set ANTHROPIC_API_KEY   # prompts for the value; never pass it on the command line
+npx ampx sandbox                               # deploys a personal backend and writes amplify_outputs.json
+npm run dev
 ```
 
 ## Deploy

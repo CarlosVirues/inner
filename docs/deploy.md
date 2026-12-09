@@ -13,7 +13,7 @@ Time: about 20 minutes (most of it is the first build).
 
 ## 2. Pick the region
 
-In the top-right region menu choose **US East (N. Virginia) us-east-1**. Later weeks use Amazon Bedrock (Claude) and this region has it. Keep the same region for everything.
+In the top-right region menu choose **US East (N. Virginia) us-east-1**. Keep the same region for everything.
 
 ## 3. Connect the repository in Amplify
 
@@ -35,6 +35,23 @@ In the top-right region menu choose **US East (N. Virginia) us-east-1**. Later w
 
 If the page is blank, open the build log in Amplify and check the *Frontend* step; `baseDirectory` in `amplify.yml` must be `dist`.
 
+## 5. Add the Anthropic API key (secret)
+
+Inner calls Claude through the Anthropic API directly (not Amazon Bedrock), so the backend needs one secret. Do this **before** the first deploy that includes `amplify/functions/chat`, or that build fails.
+
+1. Get the key from 1Password: vault **Epifania - PITs**, item **Nirea - Anthropic** (or create one in the Anthropic Console → API keys).
+2. In the Amplify console open the app → **Hosting → Secrets → Manage secrets**.
+3. **Add new**: key `ANTHROPIC_API_KEY`, value = the key, scoped to branch **main** (or "all branches") → **Submit**.
+4. Redeploy: **Hosting → Deployments → Redeploy this version** (or push to `main`).
+
+Amplify stores the value in AWS Systems Manager Parameter Store as an encrypted parameter, and the function reads it at runtime. Never put the key in the repository, in `amplify.yml` or in an environment variable in plain text. To rotate it, edit the same secret and redeploy.
+
+## 6. Check sign-in and Claude
+
+1. Open the live URL → **Create Account** with an email you can read → enter the code from the email.
+2. Write a message in the textarea → **Send**. Claude's reply appears below it within a few seconds.
+3. If you see an error, open **Monitoring → Logs** (or CloudWatch → log group `/aws/lambda/…chat…`) for the function's error.
+
 ## After this
 
-Every push to `main` redeploys automatically. Next steps that will need the same account (week 1): enable model access for Anthropic Claude in **Amazon Bedrock → Model access** (us-east-1), and add sign-in with Amplify Auth.
+Every push to `main` redeploys automatically.

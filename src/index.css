@@ -37,3 +37,16 @@ p {
   opacity: 0.75;
   margin: 0.5rem 0 0;
 }
+
+.chat-test {
+  display: grid;
+  gap: 0.5rem;
+  margin: 2rem auto 1rem;
+  width: min(36rem, 90vw);
+  text-align: left;
+  font-family: system-ui, sans-serif;
+}
+
+.chat-test output {
+  white-space: pre-wrap;
+}

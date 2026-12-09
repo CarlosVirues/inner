@@ -1,4 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend';
+import { auth } from './auth/resource';
+import { data } from './data/resource';
+import { chat } from './functions/chat/resource';
 
-// Week 0: empty backend. Auth, data and the Bedrock conversation route arrive in week 1.
-defineBackend({});
+defineBackend({ auth, data, chat });
