@@ -1,0 +1,14 @@
+$ npm install --no-audit --no-fund   # clean copy of tracked files, as amplify.yml does
+
+added 993 packages in 22s
+exit=0
+$ npm run lint
+> oxlint
+
+$ npm run build
+dist/assets/index-DLfWVs4z.js   219.09 kB │ gzip: 68.50 kB
+
+✓ built in 364ms
+$ npx tsc --noEmit -p amplify
+exit=0
+ 2 files changed, 130 insertions(+), 1592 deletions(-)

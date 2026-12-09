@@ -7,6 +7,7 @@ Requirement: install the AWS Amplify skill from the Agent Toolkit for AWS and us
 | `01-install-aws-amplify-skill.log` | Installing the `aws-amplify` skill from `aws/agent-toolkit-for-aws` into our coding agent (Claude Code) with `npx skills add`, 2026-12-09 UTC. |
 | `02-scaffold-amplify-gen2.log` | Adding the Amplify Gen 2 backend with `npm create amplify@latest -y`, the step the skill prescribes in `references/gen2-scaffolding.md`. |
 | `03-build-and-lint.log` | Local lint, frontend build and backend type-check passing. |
+| `05-clean-install-build.log` | Install, lint and build from a clean copy of the committed files, the way Amplify Hosting builds. |
 | `04-skill-installed.log` | `npx skills list` showing the skill installed in the project, plus the skill's header. |
 | `../../skills-lock.json` | The pinned skill: source repository, commit and content hash. |
 
