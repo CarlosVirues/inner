@@ -10,7 +10,7 @@ Inner is a web app for having a conversation with yourself. It answers you with 
 - You can **correct or delete** anything it knows, and the reflection follows.
 - You can **talk to your past self** from a specific date ("What did I want in October?").
 
-> Status: week 1 start. Email sign-in works (accounts are created by an admin; self sign-up is off because each message spends API credits), and a signed-in user can send one message and get Claude's reply (a test textarea on the home page). Conversations, memory and the reflection arrive in the next weeks.
+> Status: week 1. Email sign-in (accounts are created by an admin; self sign-up is off because each message spends API credits), a conversation on the left and **what Inner remembers** on the right. Each memory quotes the message it came from and can be edited or deleted. Talking to your past self arrives next.
 
 ## Built for the AWS "Amplify Your Ideas" hackathon
 
@@ -24,8 +24,8 @@ Inner is our entry to the AWS Builder Center hackathon **Amplify Your Ideas** (#
 - React 19 + Vite + TypeScript (frontend, `src/`)
 - AWS Amplify Gen 2 (backend, `amplify/`):
   - Auth: Amazon Cognito email sign-in (`amplify/auth/`)
-  - Data: an AppSync query `chat(message)`, allowed only for signed-in users (`amplify/data/`)
-  - Function: a Lambda that calls the **Anthropic API directly** with the official `@anthropic-ai/sdk`, model `claude-sonnet-5-5` (`amplify/functions/chat/`). The API key is an Amplify secret named `ANTHROPIC_API_KEY`; it is never in the repository.
+  - Data (`amplify/data/`): `Conversation`, `Message` and `Memory` models, each readable and writable only by its owner. A `Memory` stores its text, the verbatim `quote` and the `sourceMessageId` it came from. A `chat(message, history)` mutation is open to signed-in users only.
+  - Function (`amplify/functions/chat/`): a Lambda that calls the **Anthropic API directly** with the official `@anthropic-ai/sdk`, model `claude-sonnet-5-5`. For each message it asks Claude for the reply and, in parallel, for new memories as structured JSON output; a memory is kept only if its quote appears word for word in the user's message. Each user gets 50 messages per UTC day (an atomic counter in a DynamoDB table). The API key is an Amplify secret named `ANTHROPIC_API_KEY`; it is never in the repository.
 - Amplify Hosting with `amplify.yml`
 
 We use Gen 2 rather than the newer Gen 3 tooling because Gen 3 deploys and stores secrets through the AWS CLI on the developer's machine, while Gen 2 deploys from git with secrets kept in the Amplify console, which is how this app is hosted.
@@ -38,6 +38,7 @@ Requirements: Node.js 20.6+ (or 22+) and npm.
 npm install
 npm run dev      # http://localhost:5173
 npm run lint
+npm test         # unit tests for the chat function, with a fake Anthropic client (no API calls)
 npm run build    # outputs to dist/
 ```
 
