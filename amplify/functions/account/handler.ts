@@ -15,7 +15,8 @@ export const handler: AppSyncResolverHandler<Record<string, never>, unknown> = a
   const gql = appSyncGql(process.env.GRAPHQL_URL!, event.request.headers.authorization!);
   // Amplify Gen 2 sends fieldName at the top level of the event, not under info as the aws-lambda type says.
   const fieldName = (event as { fieldName?: string }).fieldName ?? event.info?.fieldName;
-  if (fieldName === 'exportMyData') return JSON.stringify(await exportData(gql, userId));
+  // Return the object: AppSync serializes AWSJSON itself, so a string here arrives double-encoded.
+  if (fieldName === 'exportMyData') return exportData(gql, userId);
   if (fieldName === 'deleteMyData') {
     const deleteAccount = async () => {
       try {
