@@ -60,7 +60,7 @@ export function appSyncGql(url: string, authorization: string): Gql {
       body: JSON.stringify({ query, variables }),
     });
     const body = (await response.json()) as { data?: any; errors?: { message: string }[] };
-    if (!response.ok || body.errors?.length) throw new Error(`Could not read your past: ${body.errors?.map((e) => e.message).join('; ') ?? response.status}`);
+    if (!response.ok || body.errors?.length) throw new Error(`Could not reach your data: ${body.errors?.map((e) => e.message).join('; ') ?? response.status}`);
     return body.data;
   };
 }

@@ -82,18 +82,31 @@ Their own messages up to ${past.date}:
 ${messages || '(none)'}`;
 }
 
+export const CLAUDE_DOWN = 'Claude is not available right now. Your message was not sent; try again in a minute.';
+export const REFUSED = 'Claude declined to answer that message. Your message was not saved; you can reword it.';
+
+// Turns API failures and refusals into errors the UI can show as-is, so nothing half-answered gets saved.
+async function replyText(request: Promise<Anthropic.Message>): Promise<string> {
+  const response = await request.catch((error) => {
+    console.error('Claude call failed', error);
+    throw new Error(CLAUDE_DOWN);
+  });
+  if (response.stop_reason === 'refusal') throw new Error(REFUSED);
+  return textOf(response);
+}
+
 // Talking to a past date: one reply from the past self, no history from today and no new memories.
 async function chatWithPast(client: MessagesClient, text: string, past: PastContext) {
   if (!past.memories.length && !past.messages.length) {
     return { reply: `There is nothing from you up to ${past.date} yet, so I can't speak as you on that day.`, memories: [] };
   }
-  const response = await client.messages.create({
+  const reply = await replyText(client.messages.create({
     model: MODEL,
     max_tokens: 4000,
     system: pastSystem(past),
     messages: [{ role: 'user', content: text }],
-  });
-  return { reply: response.stop_reason === 'refusal' ? 'Claude declined to answer that message.' : textOf(response), memories: [] };
+  }));
+  return { reply, memories: [] };
 }
 
 export async function chat(client: MessagesClient, message: string, rawHistory: unknown, past?: PastContext) {
@@ -102,13 +115,13 @@ export async function chat(client: MessagesClient, message: string, rawHistory: 
   const history = parseHistory(rawHistory);
 
   // Reply and memory extraction are independent, so they run in parallel.
-  const [replyResponse, memoryResponse] = await Promise.all([
-    client.messages.create({
+  const [reply, memoryResponse] = await Promise.all([
+    replyText(client.messages.create({
       model: MODEL,
       max_tokens: 4000,
       system: SYSTEM,
       messages: [...history, { role: 'user', content: text }],
-    }),
+    })),
     client.messages.create({
       model: MODEL,
       max_tokens: 4000,
@@ -118,7 +131,6 @@ export async function chat(client: MessagesClient, message: string, rawHistory: 
     }).catch(() => null), // memories are optional: a failed extraction must not lose the reply
   ]);
 
-  const reply = replyResponse.stop_reason === 'refusal' ? 'Claude declined to answer that message.' : textOf(replyResponse);
   let memories: MemoryDraft[] = [];
   if (memoryResponse?.stop_reason === 'end_turn') {
     try {
