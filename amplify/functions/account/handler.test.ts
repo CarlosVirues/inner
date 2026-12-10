@@ -13,7 +13,8 @@ test('handler routes by the top-level fieldName Amplify sends', async () => {
   }) as typeof fetch;
   try {
     const event = { typeName: 'Query', fieldName: 'exportMyData', arguments: {}, identity: { sub: 'sub-1' }, request: { headers: { authorization: 'token' } } };
-    const out = JSON.parse((await (handler as any)(event, {} as any, () => {})) as string);
+    const out = await (handler as any)(event, {} as any, () => {});
+    assert.equal(typeof out, 'object', 'a string would reach the browser double-encoded');
     assert.equal(out.memories[0].quote, 'q');
     await assert.rejects((handler as any)({ ...event, fieldName: 'nope' }, {}, () => {}), /Unknown field nope/);
   } finally {
