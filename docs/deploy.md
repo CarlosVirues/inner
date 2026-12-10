@@ -39,7 +39,7 @@ If the page is blank, open the build log in Amplify and check the *Frontend* ste
 
 Inner calls Claude through the Anthropic API directly (not Amazon Bedrock), so the backend needs one secret. Do this **before** the first deploy that includes `amplify/functions/chat`, or that build fails.
 
-1. Get the key from 1Password: vault **Epifania - PITs**, item **Nirea - Anthropic** (or create one in the Anthropic Console → API keys).
+1. Get the key from 1Password: vault **Epifania - PITs**, item **nirea Antrophic** (spelled that way), field `credential`. Reference: `op://Epifania - PITs/aydq4layffhc7qympgif34ohdy/credential`. Read it with `op read` straight into the console field; never paste it into a file, a chat or a log. The older item **Nirea - Anthropic** holds a revoked key; do not use it.
 2. In the Amplify console open the app → **Hosting → Secrets → Manage secrets**.
 3. **Add new**: key `ANTHROPIC_API_KEY`, value = the key, scoped to branch **main** (or "all branches") → **Submit**.
 4. Redeploy: **Hosting → Deployments → Redeploy this version** (or push to `main`).
