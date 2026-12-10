@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import type { PastContext } from './past';
 
 export const MODEL = 'claude-sonnet-5-5';
 export const MAX_MESSAGE_CHARS = 4000;
@@ -68,18 +69,59 @@ export function validateMessage(message: string): string {
   return text;
 }
 
-export async function chat(client: MessagesClient, message: string, rawHistory: unknown) {
+function pastSystem(past: PastContext): string {
+  const memories = past.memories.map((m) => `- ${m.text ? `${m.text} ` : ''}(they said: "${m.quote}", ${m.createdAt.slice(0, 10)})`).join('\n');
+  const messages = past.messages.map((m) => `[${m.createdAt.slice(0, 10)}] ${m.content}`).join('\n');
+  return `You are the user as they were at the end of ${past.date}. Speak in the first person, as them, in their language.
+Use ONLY the memories and messages below: they are everything they had said by then. If asked about anything not in them, say you don't know it yet or it hasn't happened. Never mention or guess anything after ${past.date}.
+
+Memories up to ${past.date}:
+${memories || '(none)'}
+
+Their own messages up to ${past.date}:
+${messages || '(none)'}`;
+}
+
+export const CLAUDE_DOWN = 'Claude is not available right now. Your message was not sent; try again in a minute.';
+export const REFUSED = 'Claude declined to answer that message. Your message was not saved; you can reword it.';
+
+// Turns API failures and refusals into errors the UI can show as-is, so nothing half-answered gets saved.
+async function replyText(request: Promise<Anthropic.Message>): Promise<string> {
+  const response = await request.catch((error) => {
+    console.error('Claude call failed', error);
+    throw new Error(CLAUDE_DOWN);
+  });
+  if (response.stop_reason === 'refusal') throw new Error(REFUSED);
+  return textOf(response);
+}
+
+// Talking to a past date: one reply from the past self, no history from today and no new memories.
+async function chatWithPast(client: MessagesClient, text: string, past: PastContext) {
+  if (!past.memories.length && !past.messages.length) {
+    return { reply: `There is nothing from you up to ${past.date} yet, so I can't speak as you on that day.`, memories: [] };
+  }
+  const reply = await replyText(client.messages.create({
+    model: MODEL,
+    max_tokens: 4000,
+    system: pastSystem(past),
+    messages: [{ role: 'user', content: text }],
+  }));
+  return { reply, memories: [] };
+}
+
+export async function chat(client: MessagesClient, message: string, rawHistory: unknown, past?: PastContext) {
   const text = validateMessage(message);
+  if (past) return chatWithPast(client, text, past);
   const history = parseHistory(rawHistory);
 
   // Reply and memory extraction are independent, so they run in parallel.
-  const [replyResponse, memoryResponse] = await Promise.all([
-    client.messages.create({
+  const [reply, memoryResponse] = await Promise.all([
+    replyText(client.messages.create({
       model: MODEL,
       max_tokens: 4000,
       system: SYSTEM,
       messages: [...history, { role: 'user', content: text }],
-    }),
+    })),
     client.messages.create({
       model: MODEL,
       max_tokens: 4000,
@@ -89,7 +131,6 @@ export async function chat(client: MessagesClient, message: string, rawHistory: 
     }).catch(() => null), // memories are optional: a failed extraction must not lose the reply
   ]);
 
-  const reply = replyResponse.stop_reason === 'refusal' ? 'Claude declined to answer that message.' : textOf(replyResponse);
   let memories: MemoryDraft[] = [];
   if (memoryResponse?.stop_reason === 'end_turn') {
     try {

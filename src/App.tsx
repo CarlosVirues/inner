@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Authenticator } from '@aws-amplify/ui-react'
+import { signOut as signOutLocally } from 'aws-amplify/auth'
 import { generateClient } from 'aws-amplify/data'
 import type { Schema } from '../amplify/data/resource'
+import { friendlyError } from './errors'
 
 const client = generateClient<Schema>()
 type Message = Schema['Message']['type']
 type Memory = Schema['Memory']['type']
+type Receipt = Schema['DeleteReceipt']['type']
 
 // Amplify list calls are paginated; follow nextToken so nothing is silently left out.
 async function listAll<T>(page: (nextToken?: string | null) => Promise<{ data: T[]; nextToken?: string | null }>) {
@@ -18,6 +21,10 @@ async function listAll<T>(page: (nextToken?: string | null) => Promise<{ data: T
   } while (token)
   return all
 }
+
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const todayLocal = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in the user's time zone
+const formatDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'long' })
 
 const byDate = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt)
 
@@ -36,10 +43,20 @@ function MemoryItem({ memory, onChange }: { memory: Memory; onChange: () => void
     onChange()
   }
 
+  const [error, setError] = useState('')
+
   async function remove() {
     if (!window.confirm('Delete this memory?')) return
-    await client.models.Memory.delete({ id: memory.id })
-    onChange()
+    try {
+      const { errors } = await client.models.Memory.delete({ id: memory.id })
+      if (errors?.length) throw new Error(errorText(errors))
+      // Read it back: a deleted memory must be gone from the database, not just hidden here.
+      const { data } = await client.models.Memory.get({ id: memory.id })
+      if (data) throw new Error('This memory was not deleted. Try again.')
+      onChange()
+    } catch (e) {
+      setError(friendlyError(e))
+    }
   }
 
   return (
@@ -64,17 +81,89 @@ function MemoryItem({ memory, onChange }: { memory: Memory; onChange: () => void
           <button type="button" onClick={remove}>Delete</button>
         </div>
       )}
+      {error && <p role="alert" className="error">{error}</p>}
     </li>
   )
 }
 
-function Inner({ signOut }: { signOut?: () => void }) {
+async function exportMyData() {
+  const { data, errors } = await client.queries.exportMyData()
+  if (data == null) throw new Error(errorText(errors) || 'Could not export your data.')
+  const json = typeof data === 'string' ? data : JSON.stringify(data)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(JSON.parse(json), null, 2)], { type: 'application/json' }))
+  link.download = `inner-export-${new Date().toISOString().slice(0, 10)}.json`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000) // revoking right away can cancel the download in some browsers
+}
+
+function YourData({ onDeleted }: { onDeleted: (receipt: Receipt) => void }) {
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (e) {
+      setError(friendlyError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // The server deletes the data, checks nothing is left, then deletes the account. It is safe to repeat after a failure.
+  const deleteEverything = () => run(async () => {
+    const { data, errors } = await client.mutations.deleteMyData()
+    if (!data) throw new Error(`${errorText(errors) || 'Could not delete your data.'} Press Delete everything again to finish.`)
+    await signOutLocally().catch(() => {}) // the account no longer exists; just clear the tokens in this browser
+    onDeleted(data)
+  })
+
+  return (
+    <section className="your-data" aria-label="Your data">
+      <h2>Your data</h2>
+      <button type="button" disabled={busy} onClick={() => run(exportMyData)}>Export my data</button>
+      <form onSubmit={(e) => { e.preventDefault(); if (confirm === 'DELETE') deleteEverything() }}>
+        <label htmlFor="confirm-delete">Delete your conversations, messages, memories and account for good. Type DELETE to confirm.</label>
+        <input id="confirm-delete" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
+        <button type="submit" disabled={busy || confirm !== 'DELETE'}>{busy ? 'Working…' : 'Delete everything'}</button>
+      </form>
+      {error && <p role="alert" className="error">{error}</p>}
+    </section>
+  )
+}
+
+function DeletedReceipt({ receipt }: { receipt: Receipt }) {
+  return (
+    <main className="receipt">
+      <h1>Everything is deleted</h1>
+      <p>Deleted at {new Date(receipt.deletedAt).toLocaleString()}:</p>
+      <ul>
+        <li>{receipt.conversations} conversations</li>
+        <li>{receipt.messages} messages</li>
+        <li>{receipt.memories} memories</li>
+        <li>{receipt.usageCounters} daily usage counters</li>
+        <li>Your account</li>
+      </ul>
+      <p>We read your data again after deleting it and found nothing left.</p>
+    </main>
+  )
+}
+
+function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (receipt: Receipt) => void }) {
   const [conversationId, setConversationId] = useState<string>()
   const [messages, setMessages] = useState<Message[]>([])
   const [memories, setMemories] = useState<Memory[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [asOf, setAsOf] = useState(todayLocal)
+  // Talking to a past date is a side conversation: it is never saved, so the past stays as it was.
+  const [pastTurns, setPastTurns] = useState<{ role: 'user' | 'assistant'; content: string }[]>([])
+  const isPast = asOf < todayLocal()
 
   async function loadMemories() {
     const data = await listAll((nextToken) => client.models.Memory.list({ nextToken }))
@@ -101,6 +190,18 @@ function Inner({ signOut }: { signOut?: () => void }) {
     setBusy(true)
     setError('')
     try {
+      if (isPast) {
+        const { data, errors } = await client.mutations.chat({ message: text, asOf, timeZone })
+        if (!data) throw new Error(errorText(errors) || 'No reply.')
+        setPastTurns((list) => [...list, { role: 'user', content: text }, { role: 'assistant', content: data.reply }])
+        setDraft('')
+        return
+      }
+      // Ask Claude first: if it fails (offline, limit, down, refusal) nothing is saved and the text stays in the box.
+      const history = messages.map(({ role, content }) => ({ role, content }))
+      const { data, errors } = await client.mutations.chat({ message: text, history: JSON.stringify(history), asOf, timeZone })
+      if (!data) throw new Error(errorText(errors) || 'No reply.')
+
       let id = conversationId
       if (!id) {
         const created = await client.models.Conversation.create({ title: text.slice(0, 60) })
@@ -108,20 +209,16 @@ function Inner({ signOut }: { signOut?: () => void }) {
         id = created.data.id
         setConversationId(id)
       }
-      const history = messages.map(({ role, content }) => ({ role, content }))
       const userMessage = await client.models.Message.create({ conversationId: id, role: 'user', content: text })
       if (!userMessage.data) throw new Error(errorText(userMessage.errors) || 'Could not save your message.')
       setMessages((list) => [...list, userMessage.data!])
       setDraft('')
-
-      const { data, errors } = await client.mutations.chat({ message: text, history: JSON.stringify(history) })
-      if (!data) throw new Error(errorText(errors) || 'No reply.')
       const reply = await client.models.Message.create({ conversationId: id, role: 'assistant', content: data.reply })
       if (reply.data) setMessages((list) => [...list, reply.data!])
       await Promise.all(data.memories.map((m) => client.models.Memory.create({ ...m, sourceMessageId: userMessage.data!.id })))
       await loadMemories()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(friendlyError(e))
     } finally {
       setBusy(false)
     }
@@ -134,14 +231,33 @@ function Inner({ signOut }: { signOut?: () => void }) {
         <button type="button" onClick={signOut}>Sign out</button>
       </header>
       <section className="conversation" aria-label="Conversation">
+        <div className="as-of">
+          <label htmlFor="as-of">Talk to you as of</label>
+          <input
+            id="as-of"
+            type="date"
+            value={asOf}
+            max={todayLocal()}
+            disabled={busy}
+            onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
+          />
+          {isPast && <button type="button" disabled={busy} onClick={() => { setAsOf(todayLocal()); setPastTurns([]) }}>Back to today</button>}
+        </div>
+        {isPast && (
+          <p className="past-notice" role="status">
+            Talking to you as of {formatDay(asOf)}. Your past self knows only what you had said by the end of that day. This exchange is not saved and adds no memories.
+          </p>
+        )}
         <ol>
-          {messages.map((m) => (
-            <li key={m.id} id={`message-${m.id}`} className={`message ${m.role}`}>{m.content}</li>
-          ))}
+          {isPast
+            ? pastTurns.map((m, i) => <li key={i} className={`message ${m.role}`}>{m.content}</li>)
+            : messages.map((m) => (
+                <li key={m.id} id={`message-${m.id}`} className={`message ${m.role}`}>{m.content}</li>
+              ))}
         </ol>
         <form onSubmit={send}>
           <label className="visually-hidden" htmlFor="message">Message</label>
-          <textarea id="message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} placeholder="Talk to yourself." required />
+          <textarea id="message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} placeholder={isPast ? `Ask yourself on ${formatDay(asOf)}…` : 'Talk to yourself.'} required />
           <button type="submit" disabled={busy}>{busy ? 'Waiting…' : 'Send'}</button>
         </form>
         {error && <p role="alert" className="error">{error}</p>}
@@ -153,15 +269,19 @@ function Inner({ signOut }: { signOut?: () => void }) {
         ) : (
           <p className="empty">Nothing yet. Memories appear here, each with the words they came from.</p>
         )}
+        <YourData onDeleted={onDeleted} />
       </aside>
     </div>
   )
 }
 
 export default function App() {
+  // Lives above the Authenticator: after the account is deleted the user is signed out, and the receipt must still show.
+  const [receipt, setReceipt] = useState<Receipt>()
+  if (receipt) return <DeletedReceipt receipt={receipt} />
   return (
     <Authenticator hideSignUp>
-      {({ signOut }) => <Inner signOut={signOut} />}
+      {({ signOut }) => <Inner signOut={signOut} onDeleted={setReceipt} />}
     </Authenticator>
   )
 }
