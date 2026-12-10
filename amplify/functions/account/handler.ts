@@ -13,8 +13,10 @@ export const handler: AppSyncResolverHandler<Record<string, never>, unknown> = a
   const userId = identity?.sub;
   if (!identity || !userId) throw new Error('Not signed in.');
   const gql = appSyncGql(process.env.GRAPHQL_URL!, event.request.headers.authorization!);
-  if (event.info.fieldName === 'exportMyData') return JSON.stringify(await exportData(gql, userId));
-  if (event.info.fieldName === 'deleteMyData') {
+  // Amplify Gen 2 sends fieldName at the top level of the event, not under info as the aws-lambda type says.
+  const fieldName = (event as { fieldName?: string }).fieldName ?? event.info?.fieldName;
+  if (fieldName === 'exportMyData') return JSON.stringify(await exportData(gql, userId));
+  if (fieldName === 'deleteMyData') {
     const deleteAccount = async () => {
       try {
         await cognito.send(new AdminDeleteUserCommand({ UserPoolId: process.env.USER_POOL_ID!, Username: identity.username }));
@@ -24,5 +26,5 @@ export const handler: AppSyncResolverHandler<Record<string, never>, unknown> = a
     };
     return deleteEverything(gql, ddb, process.env.USAGE_TABLE!, userId, deleteAccount);
   }
-  throw new Error(`Unknown field ${event.info.fieldName}`);
+  throw new Error(`Unknown field ${fieldName}`);
 };
