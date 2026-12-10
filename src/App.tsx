@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Authenticator } from '@aws-amplify/ui-react'
 import { signOut as signOutLocally } from 'aws-amplify/auth'
 import { generateClient } from 'aws-amplify/data'
@@ -171,12 +172,6 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
   // On narrow screens the conversation and the memories are two tabs; on wide screens both show.
   const [tab, setTab] = useState<'talk' | 'remembers'>('talk')
 
-  useEffect(() => {
-    // Following a quote back to its message needs the conversation tab visible.
-    const show = () => { if (location.hash.startsWith('#message-')) setTab('talk') }
-    window.addEventListener('hashchange', show)
-    return () => window.removeEventListener('hashchange', show)
-  }, [])
 
   async function loadMemories() {
     const data = await listAll((nextToken) => client.models.Memory.list({ nextToken }))
@@ -282,7 +277,14 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
         </form>
         {error && <p role="alert" className="error">{error}</p>}
       </section>
-      <aside className="memories" id="panel-remembers" role="tabpanel" aria-labelledby="tab-remembers">
+      <aside
+        className="memories"
+        id="panel-remembers"
+        role="tabpanel"
+        aria-labelledby="tab-remembers"
+        // A quote links to its message: show the conversation before the browser follows the link, so it can scroll there.
+        onClickCapture={(e) => { if ((e.target as HTMLElement).closest('a[href^="#message-"]')) flushSync(() => setTab('talk')) }}
+      >
         <h2>What Inner remembers</h2>
         {memories.length ? (
           <ul>{memories.map((m) => <MemoryItem key={m.id} memory={m} onChange={loadMemories} />)}</ul>
