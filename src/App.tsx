@@ -228,6 +228,7 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
     <div className="inner">
       <header>
         <h1>Inner</h1>
+        <a href="mailto:carlos@epifania.ai?subject=Inner%20feedback">Send feedback</a>
         <button type="button" onClick={signOut}>Sign out</button>
       </header>
       <section className="conversation" aria-label="Conversation">
