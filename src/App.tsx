@@ -65,20 +65,22 @@ function MemoryItem({ memory, onChange }: { memory: Memory; onChange: () => void
         <form onSubmit={save}>
           <label className="visually-hidden" htmlFor={`memory-${memory.id}`}>Memory</label>
           <textarea id={`memory-${memory.id}`} value={text} onChange={(e) => setText(e.target.value)} rows={2} required />
+          <div className="actions">
           <button type="submit">Save</button>
-          <button type="button" onClick={() => { setText(memory.text); setEditing(false) }}>Cancel</button>
+          <button type="button" className="quiet" onClick={() => { setText(memory.text); setEditing(false) }}>Cancel</button>
+          </div>
         </form>
       ) : (
         <p>{memory.text}</p>
       )}
       <blockquote>
         <a href={`#message-${memory.sourceMessageId}`}>“{memory.quote}”</a>
-        <footer>You said this on {new Date(memory.createdAt).toLocaleDateString()}</footer>
+        <footer>You said this on <time dateTime={memory.createdAt}>{new Date(memory.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</time></footer>
       </blockquote>
       {!editing && (
         <div className="actions">
-          <button type="button" onClick={() => setEditing(true)}>Edit</button>
-          <button type="button" onClick={remove}>Delete</button>
+          <button type="button" className="quiet" onClick={() => setEditing(true)}>Edit</button>
+          <button type="button" className="quiet" onClick={remove}>Delete</button>
         </div>
       )}
       {error && <p role="alert" className="error">{error}</p>}
@@ -125,11 +127,12 @@ function YourData({ onDeleted }: { onDeleted: (receipt: Receipt) => void }) {
   return (
     <section className="your-data" aria-label="Your data">
       <h2>Your data</h2>
-      <button type="button" disabled={busy} onClick={() => run(exportMyData)}>Export my data</button>
+      <p>Take a copy of everything Inner keeps about you, or erase it.</p>
+      <button type="button" className="secondary" disabled={busy} onClick={() => run(exportMyData)}>Export my data</button>
       <form onSubmit={(e) => { e.preventDefault(); if (confirm === 'DELETE') deleteEverything() }}>
         <label htmlFor="confirm-delete">Delete your conversations, messages, memories and account for good. Type DELETE to confirm.</label>
         <input id="confirm-delete" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" />
-        <button type="submit" disabled={busy || confirm !== 'DELETE'}>{busy ? 'Working…' : 'Delete everything'}</button>
+        <button type="submit" className="danger" disabled={busy || confirm !== 'DELETE'}>{busy ? 'Working…' : 'Delete everything'}</button>
       </form>
       {error && <p role="alert" className="error">{error}</p>}
     </section>
@@ -139,8 +142,9 @@ function YourData({ onDeleted }: { onDeleted: (receipt: Receipt) => void }) {
 function DeletedReceipt({ receipt }: { receipt: Receipt }) {
   return (
     <main className="receipt">
+      <p className="wordmark" aria-hidden="true">Inner</p>
       <h1>Everything is deleted</h1>
-      <p>Deleted at {new Date(receipt.deletedAt).toLocaleString()}:</p>
+      <p>Deleted at <time dateTime={receipt.deletedAt}>{new Date(receipt.deletedAt).toLocaleString()}</time>:</p>
       <ul>
         <li>{receipt.conversations} conversations</li>
         <li>{receipt.messages} messages</li>
@@ -164,6 +168,15 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
   // Talking to a past date is a side conversation: it is never saved, so the past stays as it was.
   const [pastTurns, setPastTurns] = useState<{ role: 'user' | 'assistant'; content: string }[]>([])
   const isPast = asOf < todayLocal()
+  // On narrow screens the conversation and the memories are two tabs; on wide screens both show.
+  const [tab, setTab] = useState<'talk' | 'remembers'>('talk')
+
+  useEffect(() => {
+    // Following a quote back to its message needs the conversation tab visible.
+    const show = () => { if (location.hash.startsWith('#message-')) setTab('talk') }
+    window.addEventListener('hashchange', show)
+    return () => window.removeEventListener('hashchange', show)
+  }, [])
 
   async function loadMemories() {
     const data = await listAll((nextToken) => client.models.Memory.list({ nextToken }))
@@ -225,13 +238,19 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
   }
 
   return (
-    <div className="inner">
+    <div className={`inner${isPast ? ' past' : ''}`} data-tab={tab}>
       <header>
-        <h1>Inner</h1>
+        <h1 className="wordmark">Inner</h1>
         <a href="mailto:carlos@epifania.ai?subject=Inner%20feedback">Send feedback</a>
-        <button type="button" onClick={signOut}>Sign out</button>
+        <button type="button" className="quiet" onClick={signOut}>Sign out</button>
       </header>
-      <section className="conversation" aria-label="Conversation">
+      <div className="tabs" role="tablist" aria-label="View">
+        <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected={tab === 'talk'} onClick={() => setTab('talk')}>Talk</button>
+        <button type="button" role="tab" id="tab-remembers" aria-controls="panel-remembers" aria-selected={tab === 'remembers'} onClick={() => setTab('remembers')}>
+          Remembers <span className="count">{memories.length}</span>
+        </button>
+      </div>
+      <section className="conversation" id="panel-talk" role="tabpanel" aria-labelledby="tab-talk">
         <div className="as-of">
           <label htmlFor="as-of">Talk to you as of</label>
           <input
@@ -249,21 +268,21 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
             Talking to you as of {formatDay(asOf)}. Your past self knows only what you had said by the end of that day. This exchange is not saved and adds no memories.
           </p>
         )}
-        <ol>
+        <ol className="messages">
           {isPast
             ? pastTurns.map((m, i) => <li key={i} className={`message ${m.role}`}>{m.content}</li>)
             : messages.map((m) => (
                 <li key={m.id} id={`message-${m.id}`} className={`message ${m.role}`}>{m.content}</li>
               ))}
         </ol>
-        <form onSubmit={send}>
+        <form className="composer" onSubmit={send}>
           <label className="visually-hidden" htmlFor="message">Message</label>
           <textarea id="message" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} placeholder={isPast ? `Ask yourself on ${formatDay(asOf)}…` : 'Talk to yourself.'} required />
           <button type="submit" disabled={busy}>{busy ? 'Waiting…' : 'Send'}</button>
         </form>
         {error && <p role="alert" className="error">{error}</p>}
       </section>
-      <aside className="memories" aria-label="What Inner remembers">
+      <aside className="memories" id="panel-remembers" role="tabpanel" aria-labelledby="tab-remembers">
         <h2>What Inner remembers</h2>
         {memories.length ? (
           <ul>{memories.map((m) => <MemoryItem key={m.id} memory={m} onChange={loadMemories} />)}</ul>
@@ -276,12 +295,21 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
   )
 }
 
+function SignInHeader() {
+  return (
+    <div className="sign-in-header">
+      <p className="wordmark">Inner</p>
+      <p>Talk to yourself. Inner listens, remembers what you said in your own words, and lets you ask who you were on any day.</p>
+    </div>
+  )
+}
+
 export default function App() {
   // Lives above the Authenticator: after the account is deleted the user is signed out, and the receipt must still show.
   const [receipt, setReceipt] = useState<Receipt>()
   if (receipt) return <DeletedReceipt receipt={receipt} />
   return (
-    <Authenticator hideSignUp>
+    <Authenticator hideSignUp components={{ Header: SignInHeader }}>
       {({ signOut }) => <Inner signOut={signOut} onDeleted={setReceipt} />}
     </Authenticator>
   )
