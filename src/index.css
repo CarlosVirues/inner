@@ -146,7 +146,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
   color: var(--slate);
 }
 .tabs button:hover:not(:disabled) { background: none; color: var(--ink); }
-.tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs button[aria-pressed='true'] { color: var(--ink); border-bottom-color: var(--accent); }
 .tabs .count { font-size: 0.8em; color: var(--slate); margin-left: 0.2rem; }
 
 .inner[data-tab='talk'] .memories,

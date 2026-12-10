@@ -239,13 +239,14 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
         <a href="mailto:carlos@epifania.ai?subject=Inner%20feedback">Send feedback</a>
         <button type="button" className="quiet" onClick={signOut}>Sign out</button>
       </header>
-      <div className="tabs" role="tablist" aria-label="View">
-        <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected={tab === 'talk'} onClick={() => setTab('talk')}>Talk</button>
-        <button type="button" role="tab" id="tab-remembers" aria-controls="panel-remembers" aria-selected={tab === 'remembers'} onClick={() => setTab('remembers')}>
+      {/* Plain toggle buttons, not ARIA tabs: on wide screens both sections show and these are hidden. */}
+      <nav className="tabs" aria-label="Show">
+        <button type="button" aria-controls="panel-talk" aria-pressed={tab === 'talk'} onClick={() => setTab('talk')}>Talk</button>
+        <button type="button" aria-controls="panel-remembers" aria-pressed={tab === 'remembers'} onClick={() => setTab('remembers')}>
           Remembers <span className="count">{memories.length}</span>
         </button>
-      </div>
-      <section className="conversation" id="panel-talk" role="tabpanel" aria-labelledby="tab-talk">
+      </nav>
+      <section className="conversation" id="panel-talk" aria-label="Conversation">
         <div className="as-of">
           <label htmlFor="as-of">Talk to you as of</label>
           <input
@@ -280,8 +281,7 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
       <aside
         className="memories"
         id="panel-remembers"
-        role="tabpanel"
-        aria-labelledby="tab-remembers"
+        aria-label="What Inner remembers"
         // A quote links to its message: show the conversation before the browser follows the link, so it can scroll there.
         onClickCapture={(e) => { if ((e.target as HTMLElement).closest('a[href^="#message-"]')) flushSync(() => setTab('talk')) }}
       >
