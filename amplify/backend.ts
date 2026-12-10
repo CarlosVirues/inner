@@ -1,5 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend';
 import { RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { PolicyStatement } from 'aws-cdk-lib/aws-iam';
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
@@ -28,3 +29,7 @@ backend.chat.addEnvironment('GRAPHQL_URL', backend.data.graphqlUrl);
 usageTable.grantReadWriteData(backend.account.resources.lambda);
 backend.account.addEnvironment('USAGE_TABLE', usageTable.tableName);
 backend.account.addEnvironment('GRAPHQL_URL', backend.data.graphqlUrl);
+// Delete everything also deletes the Cognito account, in the same call, so it cannot be used to reset the daily limit.
+const userPool = backend.auth.resources.userPool;
+backend.account.addEnvironment('USER_POOL_ID', userPool.userPoolId);
+backend.account.resources.lambda.addToRolePolicy(new PolicyStatement({ actions: ['cognito-idp:AdminDeleteUser'], resources: [userPool.userPoolArn] }));

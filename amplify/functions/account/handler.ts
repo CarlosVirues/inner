@@ -1,16 +1,28 @@
+import { AdminDeleteUserCommand, CognitoIdentityProviderClient, UserNotFoundException } from '@aws-sdk/client-cognito-identity-provider';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import type { AppSyncIdentityCognito, AppSyncResolverHandler } from 'aws-lambda';
 import { appSyncGql } from '../chat/past';
 import { deleteEverything, exportData } from './account';
 
 const ddb = new DynamoDBClient();
+const cognito = new CognitoIdentityProviderClient();
 
 // Reads and deletes through AppSync with the caller's own token, so owner-based authorization still applies.
 export const handler: AppSyncResolverHandler<Record<string, never>, unknown> = async (event) => {
-  const userId = (event.identity as AppSyncIdentityCognito | null)?.sub;
-  if (!userId) throw new Error('Not signed in.');
+  const identity = event.identity as AppSyncIdentityCognito | null;
+  const userId = identity?.sub;
+  if (!identity || !userId) throw new Error('Not signed in.');
   const gql = appSyncGql(process.env.GRAPHQL_URL!, event.request.headers.authorization!);
   if (event.info.fieldName === 'exportMyData') return JSON.stringify(await exportData(gql, userId));
-  if (event.info.fieldName === 'deleteMyData') return deleteEverything(gql, ddb, process.env.USAGE_TABLE!, userId);
+  if (event.info.fieldName === 'deleteMyData') {
+    const deleteAccount = async () => {
+      try {
+        await cognito.send(new AdminDeleteUserCommand({ UserPoolId: process.env.USER_POOL_ID!, Username: identity.username }));
+      } catch (error) {
+        if (!(error instanceof UserNotFoundException)) throw error; // already gone: a retry is fine
+      }
+    };
+    return deleteEverything(gql, ddb, process.env.USAGE_TABLE!, userId, deleteAccount);
+  }
   throw new Error(`Unknown field ${event.info.fieldName}`);
 };

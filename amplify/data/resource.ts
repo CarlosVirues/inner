@@ -62,7 +62,7 @@ const schema = a.schema({
     deletedAt: a.datetime().required(),
   }),
 
-  // Hard-deletes everything the caller owns; the Cognito account is deleted by the client right after.
+  // Hard-deletes everything the caller owns, then the caller's Cognito account.
   deleteMyData: a
     .mutation()
     .returns(a.ref('DeleteReceipt'))

@@ -55,6 +55,7 @@ function fakeDdb() {
 }
 
 const now = new Date('2026-03-10T12:00:00Z');
+const noAccount = async () => {};
 
 test('export contains only the owner data, with quotes and dates', async () => {
   const { gql } = fakeStore();
@@ -71,7 +72,9 @@ test('export contains only the owner data, with quotes and dates', async () => {
 test('delete everything leaves 0 items when read again, and only touches the owner', async () => {
   const { gql, mine, rows } = fakeStore();
   const { ddb, keys } = fakeDdb();
-  const receipt = await deleteEverything(gql, ddb, 'usage', ME, now);
+  let accountDeleted = false;
+  const receipt = await deleteEverything(gql, ddb, 'usage', ME, async () => { accountDeleted = true; }, now);
+  assert.ok(accountDeleted, 'the sign-in account goes in the same call as the counters');
   assert.deepEqual(receipt, { memories: 1, messages: 2, conversations: 1, usageCounters: 1, deletedAt: now.toISOString() });
   assert.equal(mine(), 0);
   assert.equal(Object.values(rows).flat().length, 3, 'the other user keeps everything');
@@ -83,20 +86,30 @@ test('delete everything leaves 0 items when read again, and only touches the own
 test('a delete that fails midway can be retried and finishes the job', async () => {
   const store = fakeStore(2);
   const { ddb } = fakeDdb();
-  await assert.rejects(deleteEverything(store.gql, ddb, 'usage', ME, now), /Network error/);
+  await assert.rejects(deleteEverything(store.gql, ddb, 'usage', ME, noAccount, now), /Network error/);
   assert.equal(store.mine(), 2, 'partially deleted');
 
   const retry = fakeStore(); // same rows, working connection
   Object.assign(retry.rows, store.rows);
-  const receipt = await deleteEverything(retry.gql, ddb, 'usage', ME, now);
+  const receipt = await deleteEverything(retry.gql, ddb, 'usage', ME, noAccount, now);
   assert.equal(receipt.memories + receipt.messages + receipt.conversations, 2);
   assert.equal(retry.mine(), 0);
+});
+
+test('a large account is deleted in batches and fully', async () => {
+  const store = fakeStore();
+  store.rows.listMemories.push(...Array.from({ length: 120 }, (_, i) => ({ id: `bulk${i}`, owner: `${ME}::me@x.com`, text: 't', quote: 'q', sourceMessageId: 'msg1', createdAt: '2026-01-02T00:00:00Z' })));
+  const receipt = await deleteEverything(store.gql, fakeDdb().ddb, 'usage', ME, noAccount, now);
+  assert.equal(receipt.memories, 121);
+  assert.equal(store.mine(), 0);
 });
 
 test('a delete that leaves anything behind is reported, not called done', async () => {
   const { gql } = fakeStore();
   const stubborn: Gql = async (query, vars) => (query.includes('deleteMessage(') ? { deleteMessage: { id: vars.id } } : gql(query, vars));
-  await assert.rejects(deleteEverything(stubborn, fakeDdb().ddb, 'usage', ME, now), /2 messages could not be deleted/);
+  let accountDeleted = false;
+  await assert.rejects(deleteEverything(stubborn, fakeDdb().ddb, 'usage', ME, async () => { accountDeleted = true; }, now), /2 messages could not be deleted/);
+  assert.ok(!accountDeleted, 'the account stays until the data is really gone, so the user can retry');
 });
 
 test('Claude down or refusing gives a clear error instead of a reply', async () => {

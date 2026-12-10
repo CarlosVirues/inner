@@ -1,6 +1,8 @@
 import { DeleteItemCommand, type DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import type { Gql } from '../chat/past';
 
+const DELETE_BATCH = 25;
+
 type Item = { id: string; owner?: string | null; [field: string]: unknown };
 
 // Children first, so a half-finished delete never leaves a memory pointing at a missing message.
@@ -40,15 +42,20 @@ function usageKeys(userId: string, now: Date) {
 }
 
 export type DeleteReceipt = Record<ModelKey, number> & { usageCounters: number; deletedAt: string };
+// Deletes the sign-in account. It runs in the same call as the counter reset, so the reset can never be reused to dodge the daily limit.
+export type DeleteAccount = () => Promise<void>;
 
 // Idempotent: if anything fails midway, the same call deletes what is left. It only reports done after re-reading 0 items.
-export async function deleteEverything(gql: Gql, ddb: Pick<DynamoDBClient, 'send'>, table: string, userId: string, now = new Date()): Promise<DeleteReceipt> {
+export async function deleteEverything(gql: Gql, ddb: Pick<DynamoDBClient, 'send'>, table: string, userId: string, deleteAccount: DeleteAccount, now = new Date()): Promise<DeleteReceipt> {
   const counts = { memories: 0, messages: 0, conversations: 0 };
   for (const model of MODELS) {
     const mutation = `mutation ($id: ID!) { ${model.del}(input: { id: $id }) { id } }`;
-    for (const item of await listOwned(gql, model, userId)) {
-      await gql(mutation, { id: item.id });
-      counts[model.key]++;
+    const items = await listOwned(gql, model, userId);
+    // 25 at a time: fast enough for thousands of items inside AppSync's 30 s limit without flooding it.
+    // shortcut: an account far larger than that can time out; each retry still continues from where it stopped. Move to a queue if users get that big.
+    for (let i = 0; i < items.length; i += DELETE_BATCH) {
+      await Promise.all(items.slice(i, i + DELETE_BATCH).map((item) => gql(mutation, { id: item.id })));
+      counts[model.key] += Math.min(DELETE_BATCH, items.length - i);
     }
   }
   let usageCounters = 0;
@@ -60,5 +67,6 @@ export async function deleteEverything(gql: Gql, ddb: Pick<DynamoDBClient, 'send
     const left = (await listOwned(gql, model, userId)).length;
     if (left) throw new Error(`${left} ${model.key} could not be deleted. Nothing else was kept; try again.`);
   }
+  await deleteAccount();
   return { ...counts, usageCounters, deletedAt: now.toISOString() };
 }

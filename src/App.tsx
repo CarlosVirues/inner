@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Authenticator } from '@aws-amplify/ui-react'
-import { deleteUser } from 'aws-amplify/auth'
+import { signOut as signOutLocally } from 'aws-amplify/auth'
 import { generateClient } from 'aws-amplify/data'
 import type { Schema } from '../amplify/data/resource'
 import { friendlyError } from './errors'
@@ -94,7 +94,7 @@ async function exportMyData() {
   link.href = URL.createObjectURL(new Blob([JSON.stringify(JSON.parse(json), null, 2)], { type: 'application/json' }))
   link.download = `inner-export-${new Date().toISOString().slice(0, 10)}.json`
   link.click()
-  URL.revokeObjectURL(link.href)
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000) // revoking right away can cancel the download in some browsers
 }
 
 function YourData({ onDeleted }: { onDeleted: (receipt: Receipt) => void }) {
@@ -114,15 +114,11 @@ function YourData({ onDeleted }: { onDeleted: (receipt: Receipt) => void }) {
     }
   }
 
-  // Data first, then the account. Both steps are safe to repeat, so a failure is fixed by pressing the button again.
+  // The server deletes the data, checks nothing is left, then deletes the account. It is safe to repeat after a failure.
   const deleteEverything = () => run(async () => {
     const { data, errors } = await client.mutations.deleteMyData()
     if (!data) throw new Error(`${errorText(errors) || 'Could not delete your data.'} Press Delete everything again to finish.`)
-    try {
-      await deleteUser()
-    } catch (e) {
-      throw new Error(`Your data is deleted, but your account is not yet: ${friendlyError(e)} Press Delete everything again to finish.`)
-    }
+    await signOutLocally().catch(() => {}) // the account no longer exists; just clear the tokens in this browser
     onDeleted(data)
   })
 
