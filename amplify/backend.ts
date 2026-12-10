@@ -3,9 +3,10 @@ import { RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { AttributeType, BillingMode, Table } from 'aws-cdk-lib/aws-dynamodb';
 import { auth } from './auth/resource';
 import { data } from './data/resource';
+import { account } from './functions/account/resource';
 import { chat } from './functions/chat/resource';
 
-const backend = defineBackend({ auth, data, chat });
+const backend = defineBackend({ auth, data, chat, account });
 
 // Every chat call spends Anthropic credits, so accounts are created by an admin in Cognito, not by self sign-up.
 backend.auth.resources.cfnResources.cfnUserPool.adminCreateUserConfig = { allowAdminCreateUserOnly: true };
@@ -22,3 +23,8 @@ usageTable.grantReadWriteData(chatLambda);
 backend.chat.addEnvironment('USAGE_TABLE', usageTable.tableName);
 // The function reads the user's past through AppSync with the user's own token (see functions/chat/past.ts).
 backend.chat.addEnvironment('GRAPHQL_URL', backend.data.graphqlUrl);
+
+// Export and delete-everything read and delete through AppSync as the user, and clear that user's usage counters.
+usageTable.grantReadWriteData(backend.account.resources.lambda);
+backend.account.addEnvironment('USAGE_TABLE', usageTable.tableName);
+backend.account.addEnvironment('GRAPHQL_URL', backend.data.graphqlUrl);

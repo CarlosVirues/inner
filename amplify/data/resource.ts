@@ -1,4 +1,5 @@
 import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
+import { account } from '../functions/account/resource';
 import { chat } from '../functions/chat/resource';
 
 const schema = a.schema({
@@ -44,6 +45,28 @@ const schema = a.schema({
     .arguments({ message: a.string().required(), history: a.json(), asOf: a.string(), timeZone: a.string() })
     .returns(a.ref('ChatReply'))
     .handler(a.handler.function(chat))
+    .authorization((allow) => [allow.authenticated()]),
+
+  // Everything the caller owns, as JSON, read with the caller's own token.
+  exportMyData: a
+    .query()
+    .returns(a.json())
+    .handler(a.handler.function(account))
+    .authorization((allow) => [allow.authenticated()]),
+
+  DeleteReceipt: a.customType({
+    memories: a.integer().required(),
+    messages: a.integer().required(),
+    conversations: a.integer().required(),
+    usageCounters: a.integer().required(),
+    deletedAt: a.datetime().required(),
+  }),
+
+  // Hard-deletes everything the caller owns; the Cognito account is deleted by the client right after.
+  deleteMyData: a
+    .mutation()
+    .returns(a.ref('DeleteReceipt'))
+    .handler(a.handler.function(account))
     .authorization((allow) => [allow.authenticated()]),
 });
 
