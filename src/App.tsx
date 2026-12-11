@@ -260,6 +260,7 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
               disabled={busy}
               onPointerDown={(e) => { e.currentTarget.dataset.pointer = '' }}
               onBlur={(e) => { delete e.currentTarget.dataset.pointer }}
+              onKeyDown={(e) => { delete e.currentTarget.dataset.pointer }}
               onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* older browsers open it themselves */ } }}
               onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
             />
