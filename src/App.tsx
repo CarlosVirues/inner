@@ -25,7 +25,8 @@ async function listAll<T>(page: (nextToken?: string | null) => Promise<{ data: T
 
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const todayLocal = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in the user's time zone
-const formatDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { dateStyle: 'long' })
+// The app is in English, so dates are too, whatever the browser's language.
+const formatDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { dateStyle: 'long' })
 
 const byDate = (a: { createdAt: string }, b: { createdAt: string }) => a.createdAt.localeCompare(b.createdAt)
 
@@ -76,7 +77,7 @@ function MemoryItem({ memory, onChange }: { memory: Memory; onChange: () => void
       )}
       <blockquote>
         <a href={`#message-${memory.sourceMessageId}`}>“{memory.quote}”</a>
-        <footer>You said this on <time dateTime={memory.createdAt}>{new Date(memory.createdAt).toLocaleDateString(undefined, { dateStyle: 'long' })}</time></footer>
+        <footer>You said this on <time dateTime={memory.createdAt}>{new Date(memory.createdAt).toLocaleDateString('en-US', { dateStyle: 'long' })}</time></footer>
       </blockquote>
       {!editing && (
         <div className="actions">
@@ -145,7 +146,7 @@ function DeletedReceipt({ receipt }: { receipt: Receipt }) {
     <main className="receipt">
       <p className="wordmark" aria-hidden="true">Inner</p>
       <h1>Everything is deleted</h1>
-      <p>Deleted at <time dateTime={receipt.deletedAt}>{new Date(receipt.deletedAt).toLocaleString()}</time>:</p>
+      <p>Deleted at <time dateTime={receipt.deletedAt}>{new Date(receipt.deletedAt).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'medium' })}</time>:</p>
       <ul>
         <li>{receipt.conversations} conversations</li>
         <li>{receipt.messages} messages</li>
@@ -249,14 +250,19 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
       <section className="conversation" id="panel-talk" aria-label="Conversation">
         <div className="as-of">
           <label htmlFor="as-of">Talk to you as of</label>
-          <input
-            id="as-of"
-            type="date"
-            value={asOf}
-            max={todayLocal()}
-            disabled={busy}
-            onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
-          />
+          {/* The native picker shows dates in the browser's language; the English date is drawn over it and follows every change, including arrow keys. */}
+          <span className="date-field">
+            <input
+              id="as-of"
+              type="date"
+              value={asOf}
+              max={todayLocal()}
+              disabled={busy}
+              onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* older browsers open it themselves */ } }}
+              onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
+            />
+            <span className="date-text" aria-hidden="true">{formatDay(asOf)}</span>
+          </span>
           {isPast && <button type="button" disabled={busy} onClick={() => { setAsOf(todayLocal()); setPastTurns([]) }}>Back to today</button>}
         </div>
         {isPast && (
