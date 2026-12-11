@@ -193,6 +193,14 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 .date-field input::-webkit-datetime-edit-month-field,
 .date-field input::-webkit-datetime-edit-year-field,
 .date-field input::-webkit-datetime-edit-text { color: transparent; background: transparent; }
+/* Focus from the keyboard (not a click or tap): show the native segments and their selection, hide the overlay. */
+.date-field input:focus-within:not([data-pointer]),
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-day-field,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-month-field,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-year-field,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-text { color: var(--ink); background: revert; }
+.date-field input:focus-within:not([data-pointer]) + .date-text { visibility: hidden; }
 .date-text {
   position: absolute;
   inset: 0 2.5rem 0 0.75rem;

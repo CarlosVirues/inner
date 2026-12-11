@@ -250,7 +250,7 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
       <section className="conversation" id="panel-talk" aria-label="Conversation">
         <div className="as-of">
           <label htmlFor="as-of">Talk to you as of</label>
-          {/* The native picker shows dates in the browser's language; the English date is drawn over it and follows every change, including arrow keys. */}
+          {/* The native picker shows dates in the browser's language; the English date is drawn over it. Keyboard focus shows the native segments, so you can see which part you are editing. */}
           <span className="date-field">
             <input
               id="as-of"
@@ -258,6 +258,8 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
               value={asOf}
               max={todayLocal()}
               disabled={busy}
+              onPointerDown={(e) => { e.currentTarget.dataset.pointer = '' }}
+              onBlur={(e) => { delete e.currentTarget.dataset.pointer }}
               onClick={(e) => { try { e.currentTarget.showPicker() } catch { /* older browsers open it themselves */ } }}
               onChange={(e) => { setAsOf(e.target.value || todayLocal()); setPastTurns([]) }}
             />
