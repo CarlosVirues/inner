@@ -266,7 +266,12 @@ function Inner({ signOut, onDeleted }: { signOut?: () => void; onDeleted: (recei
         )}
         <ol className="messages">
           {isPast
-            ? pastTurns.map((m, i) => <li key={i} className={`message ${m.role}`}>{m.content}</li>)
+            ? pastTurns.map((m, i) => (
+                <li key={i} className={`message ${m.role}`}>
+                  {m.role === 'assistant' && <span className="from-past">You, on {formatDay(asOf)}</span>}
+                  {m.content}
+                </li>
+              ))
             : messages.map((m) => (
                 <li key={m.id} id={`message-${m.id}`} className={`message ${m.role}`}>{m.content}</li>
               ))}
@@ -301,6 +306,7 @@ function SignInHeader() {
   return (
     <div className="sign-in-header">
       <p className="wordmark">Inner</p>
+      <div className="sheets" aria-hidden="true" />
       <p>Talk to yourself. Inner listens, remembers what you said in your own words, and lets you ask who you were on any day.</p>
     </div>
   )

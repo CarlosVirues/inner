@@ -1,17 +1,17 @@
-/* Inner: a mirror at two times of day. Today is morning glass; a past date turns the page to dusk. */
+/* Inner, "Correspondence": letters between two versions of you. Today is fresh paper; a past date is an older letter. */
 :root {
-  --mist: #e8edef;
-  --paper: #f6f8f8;
-  --ink: #1c2932;
-  --slate: #4e606a;
-  --glass: #2c5e72;
+  --mist: #f4f0e5;
+  --paper: #fffcf5;
+  --ink: #302f27;
+  --slate: #686351;
+  --glass: #66562c;
   --line: color-mix(in srgb, var(--ink) 16%, transparent);
-  --danger: #a3271f;
+  --danger: #9b2c1f;
   --accent: var(--glass);
-  --serif: 'Literata', 'Iowan Old Style', Georgia, serif;
+  --serif: 'Bitter', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
 
-  font-family: var(--serif);
-  font-optical-sizing: auto;
+  font-family: var(--sans);
   font-size: 1.0625rem;
   line-height: 1.6;
   color-scheme: light dark;
@@ -22,30 +22,30 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --mist: #111a20;
-    --paper: #18232a;
-    --ink: #e2e9ec;
-    --slate: #9db0b9;
-    --glass: #8cc3d6;
-    --danger: #f0a39b;
+    --mist: #211f19;
+    --paper: #302d24;
+    --ink: #eee8d7;
+    --slate: #beb49a;
+    --glass: #d9c58d;
+    --danger: #f2a99c;
   }
 }
 
-/* The past self: same room, later light. */
+/* The past self: the same handwriting on an older, sepia letter. */
 :root:has(.inner.past) {
-  --mist: #ebe7f1;
-  --paper: #f7f5fa;
-  --ink: #262036;
-  --slate: #5b5470;
-  --accent: #5a4c7c;
+  --mist: #ebdfc6;
+  --paper: #f8efdc;
+  --ink: #3b2c18;
+  --slate: #6b5432;
+  --accent: #84501d;
 }
 @media (prefers-color-scheme: dark) {
   :root:has(.inner.past) {
-    --mist: #17131f;
-    --paper: #201b2a;
-    --ink: #e9e4f2;
-    --slate: #b1a8c6;
-    --accent: #bcaee0;
+    --mist: #1d160d;
+    --paper: #2b2115;
+    --ink: #f1e3c8;
+    --slate: #c9ad82;
+    --accent: #e8b073;
   }
 }
 
@@ -69,7 +69,7 @@ button {
   min-height: 2.75rem;
   padding: 0.5rem 1.1rem;
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--accent);
   color: var(--paper);
   cursor: pointer;
@@ -97,14 +97,14 @@ input, textarea {
   width: 100%;
   padding: 0.65rem 0.85rem;
   border: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
-  border-radius: 0.9rem;
+  border-radius: 0;
   background: var(--paper);
 }
 input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 
 .wordmark {
-  font-weight: 300;
-  font-style: italic;
+  font-family: var(--serif);
+  font-weight: 400;
   font-size: 1.75rem;
   letter-spacing: -0.01em;
   line-height: 1;
@@ -185,32 +185,49 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
   color: var(--slate);
   font-size: 0.95rem;
 }
-.as-of input { width: auto; padding: 0.4rem 0.7rem; border-radius: 999px; }
+.as-of input { width: auto; padding: 0.4rem 0.7rem; border-radius: 2px; }
 
 .past-notice {
   margin: 0 0 1.5rem;
-  padding: 0.9rem 1rem 0.9rem 1.1rem;
-  border-left: 3px solid var(--accent);
-  border-radius: 0 0.9rem 0.9rem 0;
-  background: color-mix(in srgb, var(--accent) 9%, var(--paper));
-  font-style: italic;
+  padding: 0.9rem 1rem;
+  border-top: 2px solid var(--accent);
+  background: var(--paper);
 }
 
-/* ---------- The conversation: your words, and the reflection behind the glass ---------- */
+/* ---------- The conversation: your words, and the reply as an open letter between two rules ---------- */
 
 .messages { flex: 1; display: grid; gap: 1.25rem; align-content: start; margin-bottom: 1.5rem; }
 
 .message { white-space: pre-wrap; max-width: 36rem; }
 
-.message.user { font-size: 1.12rem; }
+.message.user { font-size: 1.15rem; }
 
 .message.assistant {
   margin-left: 1.25rem;
-  padding-left: 1.1rem;
-  border-left: 1px solid var(--accent);
-  color: var(--slate);
+  padding: 1.1rem 0;
+  border-block: 1px solid var(--accent);
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+
+/* The past self writes back in italics, on its own sheet, signed with its date. */
+.inner.past .message.assistant {
+  margin-left: 0;
+  padding: 1.25rem 1.4rem;
+  border: 1px dashed var(--accent);
+  background: var(--paper);
   font-style: italic;
-  font-weight: 350;
+}
+.from-past {
+  display: block;
+  margin-bottom: 0.6rem;
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 
 .message:target {
@@ -230,7 +247,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
   padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--mist) 1rem);
 }
-.composer textarea { resize: vertical; min-height: 3rem; border-radius: 1.4rem; }
+.composer textarea { resize: vertical; min-height: 3rem; border-radius: 0; }
 
 @media (min-width: 900px) {
   .composer { margin: 0; padding: 0.75rem 0 1.5rem; }
@@ -238,7 +255,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 
 /* ---------- What Inner remembers ---------- */
 
-.memories h2, .your-data h2 { font-size: 1.35rem; font-style: italic; font-weight: 300; margin-bottom: 1rem; }
+.memories h2, .your-data h2 { font-family: var(--serif); font-size: 1.4rem; font-weight: 400; margin-bottom: 1rem; }
 
 .memory {
   padding: 1.1rem 0;
@@ -248,23 +265,12 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 .memory form { display: grid; gap: 0.5rem; margin-bottom: 0.6rem; }
 
 .memory blockquote {
-  position: relative;
   margin: 0;
-  padding-left: 1.6rem;
   font-size: 0.95rem;
 }
-.memory blockquote::before {
-  content: '\201C';
-  position: absolute;
-  left: 0;
-  top: -0.35rem;
-  font-size: 2.4rem;
-  line-height: 1;
-  color: var(--accent);
-}
-.memory blockquote a { color: var(--ink); font-style: italic; text-decoration-color: var(--line); }
+.memory blockquote a { color: var(--accent); font-style: italic; text-decoration-color: currentColor; }
 .memory blockquote a:hover { text-decoration-color: currentColor; }
-.memory footer { margin-top: 0.3rem; font-size: 0.85rem; color: var(--slate); }
+.memory footer { margin-top: 0.3rem; font-size: 0.85rem; font-style: italic; color: var(--slate); }
 
 .actions { display: flex; gap: 1rem; align-items: center; }
 .memory .actions { margin-top: 0.25rem; }
@@ -299,13 +305,15 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 
 .receipt {
   max-width: 30rem;
-  margin: 0 auto;
-  padding: 3.5rem 1.5rem;
+  margin: 3rem auto;
+  padding: 1.5rem 0 2.5rem;
+  border-block: 2px solid var(--ink);
   display: grid;
   gap: 1rem;
 }
 .receipt .wordmark { color: var(--slate); margin-bottom: 1.5rem; }
-.receipt h1 { font-size: 2rem; font-weight: 300; }
+.receipt { margin-inline: max(1.25rem, calc((100% - 30rem) / 2)); }
+.receipt h1 { font-family: var(--serif); font-size: 2.4rem; font-weight: 400; line-height: 1.15; }
 .receipt ul { border-top: 1px solid var(--line); }
 .receipt li { padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
 .receipt li::before { content: '\2713'; color: var(--glass); margin-right: 0.75rem; }
@@ -314,8 +322,8 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 /* ---------- Sign in (Amplify Authenticator) ---------- */
 
 [data-amplify-authenticator] {
-  --amplify-fonts-default-variable: var(--serif);
-  --amplify-fonts-default-static: var(--serif);
+  --amplify-fonts-default-variable: var(--sans);
+  --amplify-fonts-default-static: var(--sans);
   --amplify-colors-background-primary: transparent;
   --amplify-colors-font-primary: var(--ink);
   --amplify-colors-font-secondary: var(--slate);
@@ -323,8 +331,9 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
   --amplify-components-authenticator-router-box-shadow: none;
   --amplify-components-authenticator-router-background-color: transparent;
   --amplify-components-authenticator-form-padding: 1.5rem 1.25rem 2rem;
+  --amplify-colors-border-primary: color-mix(in srgb, var(--ink) 28%, transparent);
   --amplify-components-fieldcontrol-border-color: color-mix(in srgb, var(--ink) 28%, transparent);
-  --amplify-components-fieldcontrol-border-radius: 0.9rem;
+  --amplify-components-fieldcontrol-border-radius: 0;
   --amplify-components-fieldcontrol-focus-border-color: var(--glass);
   --amplify-components-fieldcontrol-focus-box-shadow: 0 0 0 2px var(--glass);
   --amplify-components-field-label-color: var(--slate);
@@ -335,7 +344,7 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
   --amplify-components-button-primary-color: var(--paper);
   --amplify-components-button-primary-hover-color: var(--paper);
   --amplify-components-button-primary-focus-color: var(--paper);
-  --amplify-components-button-border-radius: 999px;
+  --amplify-components-button-border-radius: 2px;
   --amplify-components-button-link-color: var(--glass);
   --amplify-components-button-link-hover-background-color: transparent;
   --amplify-components-passwordfield-button-color: var(--slate);
@@ -346,10 +355,32 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
 }
 [data-amplify-authenticator] [data-amplify-container] { width: min(100%, 26rem); }
 [data-amplify-authenticator] [data-amplify-router] { background: transparent; }
-[data-amplify-authenticator] input { background: var(--paper); border-radius: 0.9rem; }
+[data-amplify-authenticator] input,
+[data-amplify-authenticator] .amplify-field__show-password {
+  background: var(--paper);
+  border-radius: 0;
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+}
 
 .sign-in-header { padding: 0 1.25rem; display: grid; gap: 1.25rem; }
-.sign-in-header .wordmark { font-size: clamp(4rem, 22vw, 6rem); letter-spacing: -0.03em; }
+.sign-in-header .wordmark { font-size: clamp(4rem, 22vw, 6rem); letter-spacing: -0.03em; padding-top: 1.25rem; border-top: 2px solid var(--ink); }
+
+/* Two sheets of the same letter; the second settles onto the first. */
+.sheets { position: relative; width: 8rem; height: 4rem; }
+.sheets::before, .sheets::after {
+  content: '';
+  position: absolute;
+  width: 5rem;
+  height: 3rem;
+  border: 1px solid var(--accent);
+  background: var(--mist);
+}
+.sheets::before { transform: rotate(-8deg); }
+.sheets::after { left: 2.4rem; top: 0.6rem; transform: rotate(6deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .sheets::after { animation: settle 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes settle { from { translate: 14px 0; } to { translate: 0 0; } }
+}
 .sign-in-header p:last-child { color: var(--slate); font-size: 1.05rem; max-width: 24rem; }
 
 @media (prefers-reduced-motion: reduce) {
