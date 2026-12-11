@@ -186,6 +186,30 @@ input:focus-visible, textarea:focus-visible { outline-offset: 1px; }
   font-size: 0.95rem;
 }
 .as-of input { width: auto; padding: 0.4rem 0.7rem; border-radius: 2px; }
+.date-field { position: relative; display: inline-grid; }
+.date-field input { min-width: 13.5rem; color: transparent; cursor: pointer; }
+.date-field input::-webkit-datetime-edit,
+.date-field input::-webkit-datetime-edit-day-field,
+.date-field input::-webkit-datetime-edit-month-field,
+.date-field input::-webkit-datetime-edit-year-field,
+.date-field input::-webkit-datetime-edit-text { color: transparent; background: transparent; }
+/* Focus from the keyboard (not a click or tap): show the native segments and their selection, hide the overlay. */
+.date-field input:focus-within:not([data-pointer]),
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-day-field,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-month-field,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-year-field,
+.date-field input:focus-within:not([data-pointer])::-webkit-datetime-edit-text { color: var(--ink); background: revert; }
+.date-field input:focus-within:not([data-pointer]) + .date-text { visibility: hidden; }
+.date-text {
+  position: absolute;
+  inset: 0 2.5rem 0 0.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  pointer-events: none;
+}
+
 
 .past-notice {
   margin: 0 0 1.5rem;
